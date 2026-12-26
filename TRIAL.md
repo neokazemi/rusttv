@@ -1,6 +1,8 @@
 # RustTV Trial
 
-This branch extends the upstream v0.4.0 Android release. The Rust/Slint UI, app row, settings, remote and app management remain in place. The two new tiles use the Android bridge and RustTV's existing app ordering and hiding.
+The standalone trial opens a fixed four-column grid with up to three rows. The Android grid changes the focus outline without scrolling or animating the whole screen. HDMI and AirPlay come first. More apps opens an overflow list if there are more than eleven sources and apps.
+
+Menu opens the original Rust/Slint tools for About, Settings, Remote and History. Choose the first RustTV tile (Back to grid) to return. The grid uses its own fixed ordering and remembers focus. RustTV's prior app ordering and folders do not control it. On a 1080p MiTV-MZTU0, only the Rust menu renders to a 720p surface. The grid and external video keep their normal display resolution.
 
 ## Try it on Android TV 8 or newer
 

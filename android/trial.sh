@@ -40,6 +40,7 @@ pkg = 'ai.rusttv.launcher.trial'
 root.getroot().set('package', pkg)
 app = root.find('application')
 app.set(a+'label', 'RustTV Trial')
+app.find('activity').set(a+'theme','@android:style/Theme.Material.NoActionBar.Fullscreen')
 app.find('profileable').set(a+'shell','false')
 app.find('provider').set(a+'authorities',pkg+'.history')
 for node in app:
@@ -50,13 +51,22 @@ for activity in app.findall('activity'):
     for intent in activity.findall('intent-filter'):
         if any(c.get(a+'name') == 'android.intent.category.HOME' for c in intent.findall('category')):
             activity.remove(intent)
+native = app.find('activity')
+native.set(a+'launchMode','standard')
+native.set(a+'exported','false')
+grid = ET.SubElement(app, 'activity', {
+    a+'name':'ai.rusttv.launcher.GridActivity',a+'theme':native.get(a+'theme'),
+    a+'launchMode':'singleTask',a+'exported':'true'})
+for intent in native.findall('intent-filter'):
+    native.remove(intent)
+    grid.append(intent)
 for node in root.iter():
     node.attrib.pop('{http://schemas.android.com/tools}ignore', None)
 root.write('AndroidManifest.xml',encoding='utf-8',xml_declaration=True)
 PY
 aapt2 compile --dir "$src/res" -o res.zip
 aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml --min-sdk-version 26 \
-    --target-sdk-version 34 --version-code 402 --version-name 0.4.0-trial.3 -A assets -o base.apk res.zip
+    --target-sdk-version 34 --version-code 405 --version-name 0.4.0-trial.6 -A assets -o base.apk res.zip
 kotlinc "$src/java" -classpath "$ANDROID_JAR" -jvm-target 17 -d app.jar
 stdlib=$(dirname "$(command -v kotlinc)")/../lib/kotlin-stdlib.jar
 d8 --release --min-api 26 --lib "$ANDROID_JAR" --output . app.jar "$stdlib"

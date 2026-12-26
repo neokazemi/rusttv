@@ -23,6 +23,17 @@ class LauncherActivity : NativeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // On this 32-bit Xiaomi the grid transition misses several refreshes
+        // per frame. Scale only the launcher's surface, leaving the display,
+        // TV inputs and other apps at their normal resolution.
+        if (Build.MODEL == "MiTV-MZTU0" && packageName == "ai.rusttv.launcher.trial" &&
+            resources.displayMetrics.widthPixels == 1920 && resources.displayMetrics.heightPixels == 1080) {
+            window.takeSurface(null)
+            val view = android.view.SurfaceView(this)
+            view.holder.setFixedSize(1280, 720)
+            view.holder.addCallback(this)
+            addContentView(view, android.view.ViewGroup.LayoutParams(-1, -1))
+        }
         // NativeActivity.onCreate sets STATE_UNSPECIFIED (overriding the
         // manifest), and its content view reports itself as a text editor, so
         // Android auto-showed the keyboard on focus until Slint hid it again.

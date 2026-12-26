@@ -147,6 +147,10 @@ object Bridge {
     /** Launchable TV apps as "component\nlabel\ncategory", without this launcher. */
     @JvmStatic
     fun listApps(context: Context): Array<String> {
+        if (context is LauncherActivity && context.packageName == "ai.rusttv.launcher.trial") {
+            val grid = ComponentName(context, GridActivity::class.java).flattenToShortString()
+            return arrayOf("$grid\nBack to grid\n-1")
+        }
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
         return pm.queryIntentActivities(intent, 0)
