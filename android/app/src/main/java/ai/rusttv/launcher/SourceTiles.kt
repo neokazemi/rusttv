@@ -14,6 +14,17 @@ import android.os.Bundle
 
 /** Real private components so ordering, hiding and remote launch use RustTV's normal app model. */
 internal object SourceTiles {
+    // Keep the system packages available for input routing and updates.
+    fun hidden(context: Context, pkg: String) =
+        context.packageName == "ai.rusttv.launcher.trial" && pkg in hiddenPackages
+
+    private val hiddenPackages = setOf(
+        "com.mitv.tvhome.mitvplus", "com.xiaomi.mitv.tvmanager",
+        "com.xiaomi.mitv.smartshare", "com.netflix.ninja", "com.mitv.tvhome.atv",
+        "com.google.android.play.games", "com.android.vending", "com.iqiyi.i18n.tv",
+        "com.mitv.livetv", "com.tcl.browser"
+    )
+
     private val sources = listOf(HdmiActivity::class.java to "HDMI", AirPlayActivity::class.java to "AirPlay")
 
     fun entries(context: Context) = sources.map { (type, label) ->
@@ -61,6 +72,23 @@ internal object SourceTiles {
 }
 
 abstract class SourceActivity : Activity() {
+    protected val river get() = android.os.Build.MODEL == "MiTV-MZTU0"
+
+    // This firmware resolves an untyped passthrough URI to a web browser.
+    protected fun tune(id: String): Boolean {
+        val uri = TvContract.buildChannelUriForPassthroughInput(id)
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, TvContract.Channels.CONTENT_ITEM_TYPE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (river) intent.setPackage("com.mitv.livetv")
+        return try {
+            startActivity(intent)
+            finish()
+            true
+        } catch (_: RuntimeException) {
+            false
+        }
+    }
+
     private var dialog: AlertDialog? = null
     protected fun prompt(title: String) = AlertDialog.Builder(this).setTitle(title)
         .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
@@ -80,7 +108,10 @@ abstract class SourceActivity : Activity() {
 class HdmiActivity : SourceActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        val inputs = try {
+        val inputs = if (river) {
+            // Physical ports as reported by this board's TV Input Manager.
+            (1..3).map { "HDMI $it" to "com.mediatek.tis/.HdmiInputService/HW${it + 1}" }
+        } else try {
             getSystemService(TvInputManager::class.java)?.tvInputList.orEmpty()
                 .filter { it.type == TvInputInfo.TYPE_HDMI && it.isPassthroughInput && it.parentId == null }
                 .map { (it.loadLabel(this)?.toString()?.ifBlank { "HDMI" } ?: "HDMI") to it.id }
@@ -93,13 +124,7 @@ class HdmiActivity : SourceActivity() {
             if (inputs.count { it.first == label } > 1) "$label (entry ${index + 1})" else label
         }
         showPrompt(prompt("HDMI inputs").setItems(labels.toTypedArray()) { _, i ->
-            val uri = TvContract.buildChannelUriForPassthroughInput(inputs[i].second)
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, uri).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                finish()
-            } catch (_: RuntimeException) {
-                fallback()
-            }
+            if (!tune(inputs[i].second)) fallback()
         })
     }
 
@@ -113,11 +138,12 @@ class AirPlayActivity : SourceActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        if (river && tune("com.mediatek.AirplayAPK/.AirPlayTvInputService")) return
         val apps = listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER)
             .flatMap { category ->
                 packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)
                     .map { it.activityInfo }
-                    .filter { it.exported && it.packageName != packageName && it.permission.isNullOrEmpty() }
+                    .filter { !SourceTiles.hidden(this, it.packageName) && it.exported && it.packageName != packageName && it.permission.isNullOrEmpty() }
                     .map { Entry(it.loadLabel(packageManager).toString(), ComponentName(it.packageName, it.name), category) }
             }.distinctBy { it.component }.sortedBy { it.label.lowercase() }
         val saved = apps.find { it.component.flattenToString() == prefs.getString("receiver", null) }

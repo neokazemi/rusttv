@@ -6,8 +6,9 @@ This branch extends the upstream v0.4.0 Android release. The Rust/Slint UI, app 
 
 Open **RustTV Trial** from Apps. Home should return to your usual launcher. No launcher takeover, package disabling, accessibility, update installation or ADB permission grant is needed. Leave those options alone. Uninstall RustTV Trial from Android Settings → Apps to remove the trial and its preferences.
 
-- **HDMI** lists top-level HDMI passthrough inputs reported by Android. Select one to request playback through the system TV app. Some TVs expose no ports or ignore requests. Use the remote's Input button in that case.
-- **AirPlay** lets you select a receiver you already have. The list includes ordinary apps too. Check the package name before choosing Save and open. Reopen the tile to change the choice. Built-in receivers without a launchable activity require the TV's menu. This app implements no streaming protocol.
+- On Xiaomi MiTV-MZTU0, **HDMI** offers ports 1–3 (MediaTek HW2–HW4). **AirPlay** opens the built-in MediaTek receiver. Both need Xiaomi Live TV installed and enabled. They use the channel MIME type and target Xiaomi Live TV explicitly to avoid a browser handling the input URI.
+- Other models use Android HDMI input discovery and an AirPlay receiver app picker. The picker also appears if Xiaomi Live TV cannot launch AirPlay. RustTV does not receive or decode streams itself.
+- Trial 2 omits Xiaomi TV+, TV Manager, Miracast, Netflix, PatchWall, Play Games, Play Store, iQIYI, Live TV and BrowseHere from the app list. This is a trial-only filter in SourceTiles.kt. Installing the APK never disables or uninstalls packages.
 - Try another app, check Back and Home, and reopen the trial. Verify the stock Home screen still appears after standby.
 
 This package has its own ID and history provider. Stock RustTV CLI commands and official updates target a different package and signature. Use a locally signed trial build for upgrades. The upstream network/update checks and optional permission declarations remain. Do not grant special access for this test.

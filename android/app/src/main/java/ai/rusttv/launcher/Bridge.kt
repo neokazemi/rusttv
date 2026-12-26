@@ -151,7 +151,7 @@ object Bridge {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
         return pm.queryIntentActivities(intent, 0)
             .map { it.activityInfo }
-            .filter { it.packageName != context.packageName }
+            .filter { it.packageName != context.packageName && !SourceTiles.hidden(context, it.packageName) }
             .map { info ->
                 val component = ComponentName(info.packageName, info.name).flattenToShortString()
                 val label = info.loadLabel(pm).toString().replace('\n', ' ')
