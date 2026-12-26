@@ -242,7 +242,15 @@ object Bridge {
         val intent = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
             .setComponent(name)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            .apply {
+                // NEW_TASK with our own affinity can just refocus the singleTask launcher.
+                if (name.packageName == context.packageName) {
+                    action = null
+                    removeCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+                } else {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+                }
+            }
         return try {
             context.startActivity(intent)
             true

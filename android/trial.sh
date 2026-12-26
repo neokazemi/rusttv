@@ -56,11 +56,15 @@ root.write('AndroidManifest.xml',encoding='utf-8',xml_declaration=True)
 PY
 aapt2 compile --dir "$src/res" -o res.zip
 aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml --min-sdk-version 26 \
-    --target-sdk-version 34 --version-code 401 --version-name 0.4.0-trial.2 -A assets -o base.apk res.zip
+    --target-sdk-version 34 --version-code 402 --version-name 0.4.0-trial.3 -A assets -o base.apk res.zip
 kotlinc "$src/java" -classpath "$ANDROID_JAR" -jvm-target 17 -d app.jar
 stdlib=$(dirname "$(command -v kotlinc)")/../lib/kotlin-stdlib.jar
 d8 --release --min-api 26 --lib "$ANDROID_JAR" --output . app.jar "$stdlib"
-zip -q -0 base.apk classes*.dex lib/*/*.so
+if [[ "${TRIAL_ABI:-}" == armeabi-v7a ]]; then
+    zip -q -0 base.apk classes*.dex lib/armeabi-v7a/*.so
+else
+    zip -q -0 base.apk classes*.dex lib/*/*.so
+fi
 zipalign -P 16 -f 4 base.apk aligned.apk
 if [[ ! -e "$TRIAL_KEY" ]]; then
     (umask 077; keytool -genkeypair -alias trial -storetype PKCS12 -keystore "$TRIAL_KEY" \
