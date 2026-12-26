@@ -158,6 +158,7 @@ object Bridge {
                 // ApplicationInfo.CATEGORY_*: names a new folder (API 26+).
                 "$component\n$label\n${info.applicationInfo.category}"
             }
+            .plus(SourceTiles.entries(context))
             .toTypedArray()
     }
 
@@ -166,7 +167,7 @@ object Bridge {
     fun banner(context: Context, component: String, width: Int, height: Int): IntArray? {
         val pm = context.packageManager
         val name = ComponentName.unflattenFromString(component) ?: return null
-        val drawable = try {
+        val drawable = SourceTiles.art(context, name) ?: try {
             pm.getActivityBanner(name) ?: pm.getApplicationBanner(name.packageName)
         } catch (e: PackageManager.NameNotFoundException) {
             null
@@ -196,7 +197,7 @@ object Bridge {
     fun tilePicture(context: Context, component: String, width: Int, height: Int, iconSize: Int): ByteArray? {
         val pm = context.packageManager
         val name = ComponentName.unflattenFromString(component) ?: return null
-        val banner = try {
+        val banner = SourceTiles.art(context, name) ?: try {
             pm.getActivityBanner(name) ?: pm.getApplicationBanner(name.packageName)
         } catch (e: PackageManager.NameNotFoundException) {
             null
