@@ -29,9 +29,9 @@ for apk in *.apk; do
     unzip -qo "$apk" 'lib/*/librusttv_launcher.so' 'assets/licenses/*'
 done
 
-# Keep upstream's normal manifest intact. The trial cannot handle HOME.
+# Keep upstream's normal manifest intact. The trial only handles HOME with explicit opt-in.
 python3 - "$src/AndroidManifest.xml" <<'PY'
-import sys, xml.etree.ElementTree as ET
+import os, sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1])
 ns = 'http://schemas.android.com/apk/res/android'
 ET.register_namespace('android', ns)
@@ -47,7 +47,7 @@ for node in app:
     name = node.get(a+'name','')
     if name.startswith('.'):
         node.set(a+'name','ai.rusttv.launcher'+name)
-for activity in app.findall('activity'):
+for activity in ([] if os.getenv('TRIAL_HOME') == '1' else app.findall('activity')):
     for intent in activity.findall('intent-filter'):
         if any(c.get(a+'name') == 'android.intent.category.HOME' for c in intent.findall('category')):
             activity.remove(intent)
@@ -66,7 +66,7 @@ root.write('AndroidManifest.xml',encoding='utf-8',xml_declaration=True)
 PY
 aapt2 compile --dir "$src/res" -o res.zip
 aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml --min-sdk-version 26 \
-    --target-sdk-version 34 --version-code 405 --version-name 0.4.0-trial.6 -A assets -o base.apk res.zip
+    --target-sdk-version 34 --version-code 406 --version-name 0.4.0-trial.7 -A assets -o base.apk res.zip
 kotlinc "$src/java" -classpath "$ANDROID_JAR" -jvm-target 17 -d app.jar
 stdlib=$(dirname "$(command -v kotlinc)")/../lib/kotlin-stdlib.jar
 d8 --release --min-api 26 --lib "$ANDROID_JAR" --output . app.jar "$stdlib"
@@ -88,5 +88,8 @@ grep -q 'android.intent.category.LEANBACK_LAUNCHER' manifest.txt
 grep -q 'ai.rusttv.launcher.trial.history' manifest.txt
 grep -q 'ai.rusttv.launcher.AirPlayActivity' manifest.txt
 grep -q 'ai.rusttv.launcher.HdmiActivity' manifest.txt
-if grep -Eq 'category.HOME|BOOT_COMPLETED' manifest.txt; then exit 1; fi
+if grep -q BOOT_COMPLETED manifest.txt; then exit 1; fi
+if [[ "${TRIAL_HOME:-}" == 1 ]]; then
+    grep -q 'category.HOME' manifest.txt
+elif grep -q 'category.HOME' manifest.txt; then exit 1; fi
 mv trial.apk "$dest/RustTV-Trial.apk"

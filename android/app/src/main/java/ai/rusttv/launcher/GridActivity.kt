@@ -61,9 +61,9 @@ class GridActivity : Activity() {
         }
         val root = FrameLayout(this)
         root.addView(grid, FrameLayout.LayoutParams(-2,-2,Gravity.CENTER))
-        val overflow = if (items.size > 11) items.drop(10) else emptyList()
-        val shown = if (overflow.isEmpty()) items else items.take(10) + Item("More apps","more")
-        for (item in shown + Item("Menu","menu")) {
+        val overflow = if (items.size > 10) items.drop(9) else emptyList()
+        val shown = if (overflow.isEmpty()) items else items.take(9) + Item("More apps","more")
+        for (item in shown + Item("Google TV","google") + Item("Menu","menu")) {
             val tile = FrameLayout(this).apply {
                 id = View.generateViewId()
                 isFocusable = true
@@ -98,12 +98,22 @@ class GridActivity : Activity() {
                     gravity = Gravity.CENTER
                 }
                 if (icon != null) content.addView(ImageView(this).apply { setImageDrawable(icon) },px(125),px(125))
-                else content.addView(label(if (item.id == "menu") "☰" else "•••",60))
+                else content.addView(label(when (item.id) { "menu" -> "☰"; "google" -> "G"; else -> "•••" },60))
                 content.addView(label(item.name,34))
                 tile.addView(content)
             }
             tile.setOnClickListener {
                 when (item.id) {
+                    "google" -> {
+                        val google = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                            .setPackage("com.google.android.apps.tv.launcherx")
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        try {
+                            startActivity(google)
+                        } catch (_: RuntimeException) {
+                            Toast.makeText(this, "Google TV is unavailable", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                     "menu" -> startActivity(Intent(this,LauncherActivity::class.java))
                     "more" -> AlertDialog.Builder(this).setTitle("More apps")
                         .setItems(overflow.map { it.name }.toTypedArray()) { _,i -> launch(overflow[i]) }.show()
@@ -126,7 +136,7 @@ class GridActivity : Activity() {
         }
         val saved = prefs.getString("focus",null)
         setContentView(root)
-        buttons[if (saved == "menu") last else shown.indexOfFirst { it.id == saved }.coerceAtLeast(0)].requestFocus()
+        buttons[if (saved == "menu") last else if (saved == "google") last-1 else shown.indexOfFirst { it.id == saved }.coerceAtLeast(0)].requestFocus()
     }
     private fun launch(item: Item) {
         if (!Bridge.launch(this,item.id)) Toast.makeText(this,"Could not open ${item.name}",Toast.LENGTH_SHORT).show()
